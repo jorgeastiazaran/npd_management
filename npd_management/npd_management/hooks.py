@@ -25,6 +25,8 @@ fixtures = [
 
 # after_install: runs once when the app is first installed on a new site
 after_install = "npd_management.setup.install.after_install"
+# after_migrate: runs after bench migrate on existing sites
+after_migrate = "npd_management.setup.install.after_migrate"
 # before_uninstall: runs before the app is removed — cleans up Custom Fields
 before_uninstall = "npd_management.setup.install.before_uninstall"
 
@@ -48,6 +50,14 @@ doc_events = {
     },
     "Quality Inspection Template": {
         "after_insert": "npd_management.api.npd_utils.link_promoted_qi_template",
+    },
+    # Live sync: replicate Item schema changes (custom fields added/edited/removed)
+    # into NPD Item. on_update also fires after insert, so it covers both.
+    # after_delete (not on_trash): the Custom Field row must already be gone when
+    # the sync re-reads Item metadata.
+    "Custom Field": {
+        "on_update": "npd_management.setup.sync_npd_item.on_custom_field_change",
+        "after_delete": "npd_management.setup.sync_npd_item.on_custom_field_change",
     },
 }
 

@@ -46,6 +46,31 @@ frappe.ui.form.on("NPD Item", {
                 }).addClass("btn-primary");
             }
 
+            // ── Sync Schema with Item (System / NPD Managers) ───────────────────
+            if (frappe.user_roles.includes("System Manager") || frappe.user_roles.includes("NPD Manager") || frappe.user_roles.includes("Administrator")) {
+                frm.add_custom_button(__("Sync Schema with Item"), function() {
+                    frappe.confirm(
+                        __("This will replicate the current ERPNext Item doctype schema (standard and custom fields) into NPD Item. Continue?"),
+                        function() {
+                            frappe.show_progress(__("Synchronizing schema..."), 50, 100);
+                            frappe.call({
+                                method: "npd_management.npd_management.doctype.npd_item.npd_item.sync_schema_from_item",
+                                callback: function(r) {
+                                    frappe.hide_progress();
+                                    if (r.exc) return;
+                                    frappe.msgprint({
+                                        title: __("Sync Complete"),
+                                        indicator: "green",
+                                        message: r.message
+                                    });
+                                    frm.reload_doc();
+                                }
+                            });
+                        }
+                    );
+                }, __("Actions"));
+            }
+
             // ── Nutritional Profile button ─────────────────────────────────────
             frm.add_custom_button(__("Manage Nutritional Profile"), function() {
                 // Check if there's an existing profile for this item

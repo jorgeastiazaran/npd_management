@@ -78,8 +78,10 @@ class NPDItem(Document):
             if key in item_meta_fields:
                 item_data[key] = value
 
-        # Copy child tables, stripping row metadata
-        for table_field in _CHILD_TABLE_FIELDS:
+        # Copy child tables dynamically (standard + custom), stripping row metadata
+        item_table_fields = {f.fieldname for f in frappe.get_meta("Item").get_table_fields()}
+        all_tables = set(_CHILD_TABLE_FIELDS) | item_table_fields
+        for table_field in all_tables:
             rows = raw.get(table_field)
             if rows:
                 clean_rows = []
@@ -117,3 +119,9 @@ class NPDItem(Document):
 
 # Expose the static method at the module level for frappe.call route
 get_promotion_data = NPDItem.get_promotion_data
+
+
+@frappe.whitelist()
+def sync_schema_from_item():
+    from npd_management.setup.sync_npd_item import sync_schema_from_item as _sync
+    return _sync()

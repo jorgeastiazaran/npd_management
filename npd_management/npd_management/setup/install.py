@@ -61,11 +61,31 @@ def ensure_kg_uom():
 
 def after_install():
     """
-    Hook executed after app installation to inject custom fields into standard DocTypes.
+    Hook executed after app installation to inject custom fields into standard DocTypes
+    and replicate the instance's Item schema to NPD Item.
     Idempotent: safe to call multiple times without raising DuplicateEntryError.
     """
     ensure_kg_uom()
     _create_custom_fields_idempotent(get_custom_fields())
+    try:
+        from npd_management.setup.sync_npd_item import sync_npd_item_schema
+        sync_npd_item_schema()
+    except Exception as e:
+        frappe.logger().error(f"npd_management: error syncing NPD Item schema on install: {str(e)}")
+
+
+def after_migrate():
+    """
+    Hook executed after bench migrate.
+    Ensures custom fields exist and synchronizes NPD Item with the instance's Item DocType.
+    """
+    ensure_kg_uom()
+    _create_custom_fields_idempotent(get_custom_fields())
+    try:
+        from npd_management.setup.sync_npd_item import sync_npd_item_schema
+        sync_npd_item_schema()
+    except Exception as e:
+        frappe.logger().error(f"npd_management: error syncing NPD Item schema on migrate: {str(e)}")
 
 
 def _create_custom_fields_idempotent(custom_fields_map):
